@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEXUS DUEL — Guerra de Palavras</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050810;
+  --panel: #0a0f1e;
+  --panel2: #0d1428;
+  --border: #1a2a4a;
+  --gold: #f0a500;
+  --gold2: #ffd060;
+  --cyan: #00e5ff;
+  --red: #ff3860;
+  --green: #00e676;
+  --purple: #b44fff;
+  --blue: #2979ff;
+  --white: #e8f0fe;
+  --dim: #5a6a8a;
+  --card-bg: #0c1530;
+  --card-border: #1e3a6a;
+  --hp-green: #00e676;
+  --hp-yellow: #ffee58;
+  --hp-red: #ff3860;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Rajdhani',sans-serif;color:var(--white);}
+body{overflow-y:auto;}
+
+/* ===== BACKGROUND ===== */
+#bg-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+/* ===== SCREENS ===== */
+.screen{display:none;position:relative;z-index:10;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+
+/* ===== LOBBY ===== */
+#lobby{padding:20px;}
+.logo{text-align:center;margin-bottom:30px;}
+.logo-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3rem,10vw,6rem);
+  background:linear-gradient(135deg,var(--gold),var(--gold2),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:none;filter:drop-shadow(0 0 20px rgba(240,165,0,0.5));
+  letter-spacing:4px;line-height:1;}
+.logo-sub{font-family:'Orbitron',sans-serif;font-size:0.7rem;letter-spacing:6px;
+  color:var(--cyan);opacity:0.7;margin-top:4px;}
+.online-badge{display:inline-flex;align-items:center;gap:6px;
+  background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);
+  border-radius:20px;padding:4px 14px;font-size:0.85rem;
+  color:var(--green);margin-top:8px;}
+.online-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);animation:blink 1.5s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+.lobby-box{background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;padding:28px;width:100%;max-width:480px;
+  box-shadow:0 0 40px rgba(0,0,0,0.8),inset 0 1px 0 rgba(255,255,255,0.05);}
+.lobby-box h2{font-family:'Orbitron',sans-serif;font-size:0.9rem;
+  letter-spacing:3px;color:var(--cyan);margin-bottom:20px;text-align:center;}
+
+.input-group{margin-bottom:16px;}
+.input-group label{display:block;font-size:0.8rem;letter-spacing:2px;
+  color:var(--dim);margin-bottom:6px;text-transform:uppercase;}
+.input-group input{width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:4px;padding:10px 14px;font-family:'Rajdhani',sans-serif;
+  font-size:1rem;color:var(--white);outline:none;transition:border-color 0.2s;}
+.input-group input:focus{border-color:var(--cyan);}
+
+.room-list{margin-bottom:16px;max-height:180px;overflow-y:auto;}
+.room-list::-webkit-scrollbar{width:4px;}
+.room-list::-webkit-scrollbar-thumb{background:var(--border);}
+.room-item{display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;border:1px solid var(--border);border-radius:4px;
+  margin-bottom:6px;cursor:pointer;transition:all 0.2s;}
+.room-item:hover{border-color:var(--cyan);background:rgba(0,229,255,0.05);}
+.room-item .room-name{font-weight:600;font-size:0.95rem;}
+.room-item .room-status{font-size:0.75rem;padding:2px 8px;border-radius:10px;}
+.status-waiting{background:rgba(0,230,118,0.15);color:var(--green);border:1px solid rgba(0,230,118,0.3);}
+.status-full{background:rgba(255,56,96,0.15);color:var(--red);border:1px solid rgba(255,56,96,0.3);}
+
+.btn{width:100%;padding:12px 20px;border:none;border-radius:4px;
+  font-family:'Orbitron',sans-serif;font-size:0.75rem;letter-spacing:2px;
+  cursor:pointer;transition:all 0.25s;text-transform:uppercase;font-weight:700;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#c07800);color:#000;}
+.btn-gold:hover{background:linear-gradient(135deg,var(--gold2),var(--gold));
+  box-shadow:0 0 20px rgba(240,165,0,0.4);}
+.btn-cyan{background:linear-gradient(135deg,rgba(0,229,255,0.2),rgba(0,229,255,0.1));
+  color:var(--cyan);border:1px solid rgba(0,229,255,0.4);}
+.btn-cyan:hover{background:rgba(0,229,255,0.15);box-shadow:0 0 15px rgba(0,229,255,0.3);}
+.btn-red{background:linear-gradient(135deg,rgba(255,56,96,0.2),rgba(255,56,96,0.1));
+  color:var(--red);border:1px solid rgba(255,56,96,0.4);}
+.btn-red:hover{background:rgba(255,56,96,0.2);}
+.btn+.btn{margin-top:8px;}
+.divider{text-align:center;color:var(--dim);font-size:0.75rem;
+  letter-spacing:2px;margin:12px 0;position:relative;}
+.divider::before,.divider::after{content:'';position:absolute;top:50%;
+  width:40%;height:1px;background:var(--border);}
+.divider::before{left:0;}.divider::after{right:0;}
+
+/* ===== WAITING ROOM ===== */
+#waiting{padding:20px;text-align:center;}
+.waiting-box{background:var(--panel);border:1px solid var(--border);
+  border-radius:8px;padding:40px;max-width:400px;width:100%;}
+.waiting-title{font-family:'Orbitron',sans-serif;font-size:1rem;
+  letter-spacing:3px;color:var(--gold);margin-bottom:16px;}
+.waiting-code{font-family:'Bebas Neue',sans-serif;font-size:3rem;
+  color:var(--cyan);letter-spacing:8px;margin-bottom:12px;}
+.waiting-desc{color:var(--dim);font-size:0.9rem;margin-bottom:24px;line-height:1.6;}
+.spinner{width:40px;height:40px;border:3px solid var(--border);
+  border-top-color:var(--cyan);border-radius:50%;animation:spin 1s linear infinite;margin:16px auto;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.players-in-room{display:flex;gap:16px;justify-content:center;margin-bottom:20px;}
+.player-slot{width:80px;height:80px;border:2px solid var(--border);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:4px;font-size:0.7rem;color:var(--dim);}
+.player-slot.filled{border-color:var(--green);color:var(--green);}
+.player-slot .avatar{font-size:2rem;}
+
+/* ===== GAME BOARD ===== */
+#game{padding:0;overflow:hidden;display:none;}
+#game.active{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+
+.game-header{display:flex;align-items:center;justify-content:space-between;
+  padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--border);
+  flex-shrink:0;gap:8px;}
+.game-header .room-tag{font-family:'Orbitron',sans-serif;font-size:0.6rem;
+  letter-spacing:2px;color:var(--dim);}
+.turn-indicator{font-family:'Orbitron',sans-serif;font-size:0.65rem;
+  letter-spacing:2px;padding:4px 12px;border-radius:20px;white-space:nowrap;}
+.turn-mine{background:rgba(0,230,118,0.15);color:var(--green);border:1px solid rgba(0,230,118,0.4);}
+.turn-opp{background:rgba(255,56,96,0.15);color:var(--red);border:1px solid rgba(255,56,96,0.4);}
+
+.board{flex:1;display:grid;grid-template-rows:auto 1fr auto 1fr auto;
+  gap:0;overflow:hidden;padding:8px;}
+
+/* HP BARS */
+.hp-area{display:flex;align-items:center;gap:10px;padding:6px 8px;}
+.hp-name{font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:2px;
+  min-width:80px;white-space:nowrap;}
+.hp-bar-wrap{flex:1;height:14px;background:rgba(0,0,0,0.5);
+  border-radius:7px;overflow:hidden;border:1px solid var(--border);}
+.hp-bar{height:100%;border-radius:7px;transition:width 0.5s ease,background 0.5s;
+  position:relative;}
+.hp-bar::after{content:'';position:absolute;top:0;left:0;right:0;height:40%;
+  background:rgba(255,255,255,0.15);border-radius:7px;}
+.hp-val{font-family:'Orbitron',sans-serif;font-size:0.7rem;min-width:50px;text-align:right;}
+
+/* FIELD ZONES */
+.field-zone{display:flex;align-items:center;justify-content:center;
+  padding:4px;gap:8px;}
+.field-label{writing-mode:vertical-rl;font-size:0.6rem;letter-spacing:2px;
+  color:var(--dim);text-transform:uppercase;padding:0 4px;opacity:0.6;}
+.field-slot{width:90px;height:120px;border:2px dashed var(--border);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  position:relative;transition:all 0.3s;}
+.field-slot.has-card{border-style:solid;border-color:var(--card-border);}
+.field-slot.attack-anim{animation:attack-pulse 0.5s ease;}
+@keyframes attack-pulse{0%,100%{box-shadow:none;}50%{box-shadow:0 0 30px var(--red);}}
+
+/* CARDS */
+.card{width:86px;height:116px;border-radius:7px;border:1.5px solid var(--card-border);
+  background:linear-gradient(160deg,#0f1e3a,#081228);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:6px 4px;cursor:pointer;transition:all 0.2s;position:relative;
+  user-select:none;flex-shrink:0;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:40%;
+  background:linear-gradient(180deg,rgba(255,255,255,0.03),transparent);
+  border-radius:7px 7px 0 0;pointer-events:none;}
+.card:hover{transform:translateY(-8px) scale(1.05);
+  box-shadow:0 10px 30px rgba(0,0,0,0.6),0 0 20px rgba(0,229,255,0.2);
+  border-color:var(--cyan);}
+.card.selected{border-color:var(--gold);box-shadow:0 0 20px rgba(240,165,0,0.5);
+  transform:translateY(-12px) scale(1.08);}
+.card.fusion-ready{border-color:var(--purple);box-shadow:0 0 20px rgba(180,79,255,0.5);
+  animation:fusion-pulse 1s ease-in-out infinite;}
+@keyframes fusion-pulse{0%,100%{box-shadow:0 0 15px rgba(180,79,255,0.4);}50%{box-shadow:0 0 30px rgba(180,79,255,0.8);}}
+.card.on-field{cursor:default;}
+.card.on-field:hover{transform:none;box-shadow:none;}
+.card.enemy-card{border-color:#1a0a2a;background:linear-gradient(160deg,#1a0520,#0d0118);}
+
+.card-level{font-size:0.55rem;letter-spacing:1px;color:var(--dim);
+  text-transform:uppercase;align-self:flex-start;}
+.card-word{font-family:'Bebas Neue',sans-serif;font-size:1.2rem;
+  text-align:center;line-height:1.1;color:var(--white);
+  text-shadow:0 0 10px rgba(255,255,255,0.3);word-break:break-word;}
+.card-type{font-size:0.55rem;color:var(--dim);letter-spacing:1px;text-align:center;}
+.card-atk{font-family:'Orbitron',sans-serif;font-size:0.8rem;
+  color:var(--gold);font-weight:700;}
+.card-def{font-family:'Orbitron',sans-serif;font-size:0.65rem;color:var(--cyan);}
+
+/* Level colors */
+.card[data-level="1"] .card-word{color:#a0b8d0;}
+.card[data-level="2"] .card-word{color:#60c080;text-shadow:0 0 10px rgba(96,192,128,0.4);}
+.card[data-level="3"] .card-word{color:#f0a500;text-shadow:0 0 10px rgba(240,165,0,0.5);}
+.card[data-level="4"] .card-word{color:var(--purple);text-shadow:0 0 15px rgba(180,79,255,0.6);}
+.card[data-level="5"] .card-word{color:var(--red);text-shadow:0 0 15px rgba(255,56,96,0.8);}
+.card[data-level="1"]{border-color:#1e3a6a;}
+.card[data-level="2"]{border-color:#1a4a2a;}
+.card[data-level="3"]{border-color:#4a3000;}
+.card[data-level="4"]{border-color:#3a1a5a;}
+.card[data-level="5"]{border-color:#5a1020;}
+
+/* HAND */
+.hand-zone{padding:6px 4px;display:flex;align-items:flex-end;justify-content:center;
+  gap:6px;flex-shrink:0;min-height:140px;overflow-x:auto;}
+.hand-zone::-webkit-scrollbar{height:3px;}
+.hand-zone::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* ACTION BAR */
+.action-bar{display:flex;gap:8px;padding:8px 12px;
+  background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;flex-wrap:wrap;}
+.action-bar .a-btn{flex:1;min-width:100px;padding:10px 8px;border:none;
+  border-radius:4px;font-family:'Orbitron',sans-serif;font-size:0.6rem;
+  letter-spacing:1px;cursor:pointer;transition:all 0.2s;font-weight:700;}
+.a-btn-attack{background:linear-gradient(135deg,#c00020,#800010);
+  color:#fff;box-shadow:0 2px 10px rgba(200,0,32,0.4);}
+.a-btn-attack:hover:not(:disabled){background:linear-gradient(135deg,#ff3860,#c00020);
+  box-shadow:0 0 20px rgba(255,56,96,0.5);}
+.a-btn-fuse{background:linear-gradient(135deg,#4a0080,#2a0050);
+  color:var(--purple);border:1px solid rgba(180,79,255,0.4);}
+.a-btn-fuse:hover:not(:disabled){background:rgba(180,79,255,0.2);
+  box-shadow:0 0 15px rgba(180,79,255,0.4);}
+.a-btn-play{background:linear-gradient(135deg,#005a40,#003020);
+  color:var(--green);border:1px solid rgba(0,230,118,0.4);}
+.a-btn-play:hover:not(:disabled){background:rgba(0,230,118,0.15);
+  box-shadow:0 0 15px rgba(0,230,118,0.4);}
+.a-btn-end{background:rgba(255,255,255,0.05);color:var(--dim);
+  border:1px solid var(--border);}
+.a-btn-end:hover:not(:disabled){color:var(--white);border-color:var(--white);}
+.a-btn:disabled{opacity:0.3;cursor:not-allowed;}
+
+/* LOG */
+.battle-log{background:rgba(0,0,0,0.4);border-top:1px solid var(--border);
+  padding:6px 12px;font-size:0.75rem;color:var(--dim);
+  height:36px;overflow:hidden;flex-shrink:0;
+  display:flex;align-items:center;}
+.log-entry{animation:log-slide 0.3s ease-out;}
+@keyframes log-slide{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
+
+/* OVERLAY EFFECTS */
+.effect-overlay{position:fixed;top:0;left:0;width:100%;height:100%;
+  z-index:100;pointer-events:none;display:flex;align-items:center;
+  justify-content:center;}
+.effect-text{font-family:'Bebas Neue',sans-serif;font-size:5rem;
+  letter-spacing:4px;opacity:0;pointer-events:none;}
+.effect-attack{color:var(--red);text-shadow:0 0 40px var(--red),0 0 80px rgba(255,56,96,0.5);}
+.effect-fuse{color:var(--purple);text-shadow:0 0 40px var(--purple);}
+.effect-defend{color:var(--cyan);text-shadow:0 0 40px var(--cyan);}
+.pop-anim{animation:pop-effect 1.2s ease-out forwards;}
+@keyframes pop-effect{
+  0%{opacity:0;transform:scale(0.5);}
+  20%{opacity:1;transform:scale(1.1);}
+  40%{transform:scale(0.95);}
+  60%{opacity:1;transform:scale(1);}
+  80%{opacity:0.8;}
+  100%{opacity:0;transform:scale(1.2) translateY(-30px);}
+}
+
+/* RESULT SCREEN */
+.result-overlay{position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,0.9);z-index:200;display:flex;align-items:center;
+  justify-content:center;display:none;}
+.result-box{background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:50px 40px;text-align:center;max-width:360px;}
+.result-title{font-family:'Bebas Neue',sans-serif;font-size:4rem;letter-spacing:4px;margin-bottom:8px;}
+.result-win{color:var(--gold);text-shadow:0 0 40px rgba(240,165,0,0.6);}
+.result-lose{color:var(--red);text-shadow:0 0 40px rgba(255,56,96,0.6);}
+.result-sub{color:var(--dim);font-size:0.9rem;margin-bottom:24px;line-height:1.6;}
+
+/* TOOLTIP */
+.fusion-hint{background:rgba(180,79,255,0.1);border:1px solid rgba(180,79,255,0.3);
+  border-radius:4px;padding:6px 10px;font-size:0.72rem;color:var(--purple);
+  text-align:center;margin:0 12px 4px;}
+
+/* SEPARATOR */
+.field-sep{height:1px;background:linear-gradient(to right,transparent,var(--border),transparent);
+  margin:0 16px;flex-shrink:0;}
+
+/* PHASE TAG */
+.phase-tag{text-align:center;font-family:'Orbitron',sans-serif;font-size:0.55rem;
+  letter-spacing:3px;color:var(--dim);padding:2px 0;flex-shrink:0;}
+
+/* DECK COUNT */
+.deck-info{font-size:0.65rem;color:var(--dim);text-align:center;padding:2px 0;}
+
+/* SCROLL helper */
+.hand-wrapper{display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+
+@media(max-width:600px){
+  .card{width:72px;height:100px;}
+  .card-word{font-size:1rem;}
+  .field-slot{width:74px;height:102px;}
+  .a-btn-attack,.a-btn-fuse,.a-btn-play,.a-btn-end{font-size:0.5rem;padding:8px 4px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ===== LOBBY ===== -->
+<div id="lobby" class="screen active">
+  <div class="logo">
+    <div class="logo-title">LEXUS DUEL</div>
+    <div class="logo-sub">Guerra de Palavras Mágicas</div>
+    <div class="online-badge"><div class="online-dot"></div><span id="onlineCount">0 online</span></div>
+  </div>
+  <div class="lobby-box">
+    <h2>⚡ Entrar na Arena</h2>
+    <div class="input-group">
+      <label>Seu Nome de Duelista</label>
+      <input type="text" id="playerName" placeholder="Ex: Magus Rex" maxlength="18">
+    </div>
+    <button class="btn btn-gold" onclick="createRoom()">⚔ Criar Nova Sala</button>
+    <div class="divider">ou entre em uma sala</div>
+    <div class="room-list" id="roomList">
+      <div style="text-align:center;color:var(--dim);font-size:0.85rem;padding:20px;">
+        Procurando salas...
+      </div>
+    </div>
+    <div class="input-group" style="margin-top:8px;">
+      <label>Código da Sala (para entrar direto)</label>
+      <input type="text" id="roomCodeInput" placeholder="Ex: A4B7" maxlength="4" style="text-transform:uppercase;">
+    </div>
+    <button class="btn btn-cyan" onclick="joinByCode()">⟶ Entrar pelo Código</button>
+  </div>
+</div>
+
+<!-- ===== WAITING ===== -->
+<div id="waiting" class="screen">
+  <div class="waiting-box">
+    <div class="waiting-title">⚔ SALA DE DUELO</div>
+    <div class="waiting-code" id="roomCodeDisplay">----</div>
+    <div class="waiting-desc">Compartilhe este código com seu oponente.<br>Aguardando o segundo duelista...</div>
+    <div class="players-in-room">
+      <div class="player-slot filled" id="slot1">
+        <div class="avatar">🧙</div>
+        <div id="slot1name">Você</div>
+      </div>
+      <div style="display:flex;align-items:center;font-size:1.5rem;color:var(--dim);">VS</div>
+      <div class="player-slot" id="slot2">
+        <div class="avatar">⏳</div>
+        <div>Aguardando</div>
+      </div>
+    </div>
+    <div class="spinner" id="waitSpinner"></div>
+    <button class="btn btn-red" onclick="leaveRoom()" style="max-width:200px;margin:0 auto;">← Sair</button>
+  </div>
+</div>
+
+<!-- ===== GAME ===== -->
+<div id="game">
+  <!-- Header -->
+  <div class="game-header">
+    <span class="room-tag" id="gameRoomTag">SALA ----</span>
+    <div class="turn-indicator" id="turnIndicator">—</div>
+    <span class="room-tag" id="deckCount">Deck: 0</span>
+  </div>
+
+  <div class="board">
+    <!-- Opponent HP -->
+    <div class="hp-area">
+      <div class="hp-name" id="oppName" style="color:var(--red);">OPONENTE</div>
+      <div class="hp-bar-wrap">
+        <div class="hp-bar" id="oppHpBar" style="width:100%;background:var(--hp-green);"></div>
+      </div>
+      <div class="hp-val" id="oppHpVal">8000</div>
+    </div>
+
+    <!-- Opponent Field -->
+    <div class="field-zone">
+      <div class="field-label">OPONENTE</div>
+      <div class="field-slot" id="oppField">
+        <span style="color:var(--border);font-size:0.7rem;letter-spacing:1px;">CAMPO</span>
+      </div>
+    </div>
+
+    <!-- Field separator -->
+    <div class="field-sep"></div>
+
+    <!-- My Field -->
+    <div class="field-zone">
+      <div class="field-label">EU</div>
+      <div class="field-slot" id="myField">
+        <span style="color:var(--border);font-size:0.7rem;letter-spacing:1px;">CAMPO</span>
+      </div>
+    </div>
+
+    <!-- My HP -->
+    <div class="hp-area">
+      <div class="hp-name" id="myName" style="color:var(--green);">VOCÊ</div>
+      <div class="hp-bar-wrap">
+        <div class="hp-bar" id="myHpBar" style="width:100%;background:var(--hp-green);"></div>
+      </div>
+      <div class="hp-val" id="myHpVal">8000</div>
+    </div>
+  </div>
+
+  <!-- Battle log -->
+  <div class="battle-log"><div id="battleLog" class="log-entry">⚡ Duelo iniciado! Que o melhor duelista vença!</div></div>
+
+  <!-- Fusion hint -->
+  <div class="fusion-hint" id="fusionHint" style="display:none;"></div>
+
+  <!-- Hand -->
+  <div class="hand-wrapper">
+    <div class="phase-tag" id="phaseLabel">— SELECIONE UMA CARTA —</div>
+    <div class="hand-zone" id="handZone"></div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar">
+    <button class="a-btn a-btn-play" id="btnPlay" onclick="playCard()" disabled>▶ JOGAR CARTA</button>
+    <button class="a-btn a-btn-fuse" id="btnFuse" onclick="fuseCards()" disabled>⚗ FUNDIR (2)</button>
+    <button class="a-btn a-btn-attack" id="btnAttack" onclick="attack()" disabled>⚔ ATACAR</button>
+    <button class="a-btn a-btn-end" id="btnEnd" onclick="endTurn()" disabled>↩ FIM DO TURNO</button>
+  </div>
+</div>
+
+<!-- Result overlay -->
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-box">
+    <div class="result-title" id="resultTitle">VITÓRIA</div>
+    <div class="result-sub" id="resultSub"></div>
+    <button class="btn btn-gold" onclick="backToLobby()">↩ Voltar ao Lobby</button>
+  </div>
+</div>
+
+<!-- Effect overlay -->
+<div class="effect-overlay" id="effectOverlay">
+  <div class="effect-text" id="effectText"></div>
+</div>
+
+<script>
+// ============================================================
+// CARD DATABASE
+// ============================================================
+const CARDS = [
+  // Level 1 — Common spells (ATK 500-900)
+  {id:'ignis',word:'IGNIS',type:'Fogo',level:1,atk:600,def:400,desc:'Chama básica'},
+  {id:'aqua',word:'AQUA',type:'Água',level:1,atk:500,def:700,desc:'Onda suave'},
+  {id:'ventus',word:'VENTUS',type:'Vento',level:1,atk:700,def:300,desc:'Brisa cortante'},
+  {id:'terra',word:'TERRA',type:'Terra',level:1,atk:550,def:800,desc:'Pedra sólida'},
+  {id:'lux',word:'LUX',type:'Luz',level:1,atk:650,def:500,desc:'Raio de luz'},
+  {id:'umbra',word:'UMBRA',type:'Trevas',level:1,atk:800,def:200,desc:'Sombra mortal'},
+  {id:'glacies',word:'GLACIES',type:'Gelo',level:1,atk:580,def:650,desc:'Cristal de gelo'},
+  {id:'fulgur',word:'FULGUR',type:'Raio',level:1,atk:900,def:100,desc:'Faísca rápida'},
+  // Level 2 — Uncommon (ATK 1000-1400)
+  {id:'pyros',word:'PYROS',type:'Fogo',level:2,atk:1200,def:700,desc:'Chama intensa'},
+  {id:'hydros',word:'HYDROS',type:'Água',level:2,atk:1000,def:1100,desc:'Corrente forte'},
+  {id:'aeros',word:'AEROS',type:'Vento',level:2,atk:1300,def:600,desc:'Rajada cortante'},
+  {id:'kronos',word:'KRONOS',type:'Tempo',level:2,atk:1100,def:900,desc:'Distorção do tempo'},
+  {id:'arcana',word:'ARCANA',type:'Arcano',level:2,atk:1400,def:500,desc:'Magia arcana'},
+  {id:'noctis',word:'NOCTIS',type:'Trevas',level:2,atk:1350,def:400,desc:'Noite eterna'},
+  // Level 3 — Rare (ATK 1600-2000)
+  {id:'infernum',word:'INFERNUM',type:'Fogo',level:3,atk:1800,def:800,desc:'Chama do inferno'},
+  {id:'tempestus',word:'TEMPESTUS',type:'Vento',level:3,atk:1700,def:900,desc:'Tempestade furiosa'},
+  {id:'glaciemors',word:'GLACIEMORS',type:'Gelo',level:3,atk:1600,def:1300,desc:'Morte gelada'},
+  {id:'tonnitus',word:'TONNITUS',type:'Raio',level:3,atk:2000,def:500,desc:'Trovão celestial'},
+  {id:'solaris',word:'SOLARIS',type:'Luz',level:3,atk:1900,def:700,desc:'Chama solar'},
+  {id:'abyssus',word:'ABYSSUS',type:'Trevas',level:3,atk:1850,def:600,desc:'Abismo sombrio'},
+  // Level 4 — Epic (ATK 2200-2700)
+  {id:'dracoflamma',word:'DRACOFLAMMA',type:'Fogo+Dragão',level:4,atk:2500,def:1200,desc:'Dragão de fogo'},
+  {id:'leviathos',word:'LEVIATHOS',type:'Água+Serpente',level:4,atk:2300,def:1500,desc:'Leviatã das profundezas'},
+  {id:'thunderwyrm',word:'THUNDERWYRM',type:'Raio+Dragão',level:4,atk:2700,def:800,desc:'Serpente de trovão'},
+  {id:'voidlord',word:'VOIDLORD',type:'Trevas+Arcano',level:4,atk:2600,def:900,desc:'Senhor do vazio'},
+  // Level 5 — Legendary (ATK 3000+)
+  {id:'omnimancer',word:'OMNIMANCER',type:'Todos',level:5,atk:3000,def:2000,desc:'Supremo feiticeiro'},
+  {id:'aetherdeus',word:'AETHERDEUS',type:'Luz+Divino',level:5,atk:3200,def:2200,desc:'Deus do éter'},
+  {id:'voiddragon',word:'VOIDDRAGON',type:'Trevas+Dragão',level:5,atk:3500,def:1500,desc:'Dragão do vazio'},
+];
+
+// Fusion recipes: [card1id, card2id] -> resultCardId
+const FUSIONS = {
+  'ignis+ventus': 'infernum',
+  'ventus+ignis': 'infernum',
+  'ignis+fulgur': 'tonnitus',
+  'fulgur+ignis': 'tonnitus',
+  'aqua+glacies': 'glaciemors',
+  'glacies+aqua': 'glaciemors',
+  'pyros+aeros': 'tempestus',
+  'aeros+pyros': 'tempestus',
+  'ignis+pyros': 'dracoflamma',
+  'pyros+ignis': 'dracoflamma',
+  'aqua+hydros': 'leviathos',
+  'hydros+aqua': 'leviathos',
+  'fulgur+aeros': 'thunderwyrm',
+  'aeros+fulgur': 'thunderwyrm',
+  'tonnitus+thunderwyrm': 'thunderwyrm',
+  'umbra+noctis': 'abyssus',
+  'noctis+umbra': 'abyssus',
+  'noctis+arcana': 'voidlord',
+  'arcana+noctis': 'voidlord',
+  'abyssus+voidlord': 'voiddragon',
+  'voidlord+abyssus': 'voiddragon',
+  'infernum+dracoflamma': 'dracoflamma',
+  'solaris+lux': 'solaris',
+  'lux+solaris': 'solaris',
+  'solaris+kronos': 'omnimancer',
+  'kronos+solaris': 'omnimancer',
+  'solaris+aetherdeus': 'aetherdeus',
+  'aetherdeus+solaris': 'aetherdeus',
+  'omnimancer+aetherdeus': 'aetherdeus',
+};
+
+function getCard(id){return CARDS.find(c=>c.id===id);}
+function randCard(){return CARDS[Math.floor(Math.random()*CARDS.filter(c=>c.level<=3).length)];}
+function drawHand(n=5){
+  const pool=CARDS.filter(c=>c.level<=3);
+  const hand=[];
+  for(let i=0;i<n;i++) hand.push({...pool[Math.floor(Math.random()*pool.length)]});
+  return hand;
+}
+
+// ============================================================
+// STORAGE-BASED MULTIPLAYER
+// ============================================================
+const MAX_HP = 8000;
+
+let myId = 'p_'+Math.random().toString(36).substr(2,8);
+let myName = '';
+let currentRoom = null;
+let isHost = false;
+let myHp = MAX_HP, oppHp = MAX_HP;
+let myField = null, oppField = null;
+let myHand = [];
+let selectedCards = [];
+let isMyTurn = false;
+let cardPlayedThisTurn = false;
+let hasAttackedThisTurn = false;
+let pollInterval = null;
+let onlineInterval = null;
+let gameActive = false;
+
+// ---- Presence ----
+async function setOnline(){
+  try{await window.storage.set('presence:'+myId, JSON.stringify({name:myName||'?',ts:Date.now()}), true);}catch(e){}
+}
+async function cleanPresence(){
+  try{await window.storage.delete('presence:'+myId,true);}catch(e){}
+}
+async function updateOnlineCount(){
+  try{
+    const keys=await window.storage.list('presence:',true);
+    if(!keys)return;
+    const now=Date.now();let count=0;
+    for(const k of (keys.keys||[])){
+      try{const r=await window.storage.get(k,true);
+        if(r&&JSON.parse(r.value).ts>now-30000)count++;}catch(e){}
+    }
+    document.getElementById('onlineCount').textContent=count+' online';
+  }catch(e){}
+}
+
+// ---- Rooms ----
+function genCode(){return Math.random().toString(36).substr(2,4).toUpperCase();}
+
+async function saveRoom(room){
+  try{await window.storage.set('room:'+room.code, JSON.stringify(room), true);}catch(e){}
+}
+async function loadRoom(code){
+  try{const r=await window.storage.get('room:'+code,true);return r?JSON.parse(r.value):null;}catch(e){return null;}
+}
+async function deleteRoom(code){
+  try{await window.storage.delete('room:'+code,true);}catch(e){}
+}
+async function listRooms(){
+  try{
+    const keys=await window.storage.list('room:',true);
+    if(!keys)return[];
+    const rooms=[];
+    for(const k of(keys.keys||[])){
+      try{const r=await window.storage.get(k,true);if(r)rooms.push(JSON.parse(r.value));}catch(e){}
+    }
+    return rooms;
+  }catch(e){return[];}
+}
+
+async function createRoom(){
+  myName=document.getElementById('playerName').value.trim()||'Duelista';
+  await setOnline();
+  const code=genCode();
+  const room={
+    code, hostId:myId, hostName:myName, guestId:null, guestName:null,
+    status:'waiting', ts:Date.now(),
+    // game state
+    hostHp:MAX_HP, guestHp:MAX_HP,
+    hostField:null, guestField:null,
+    hostHand:JSON.stringify(drawHand()), guestHand:null,
+    turn:'host', lastAction:null, log:'Sala criada!',
+    hostDeckSize:25, guestDeckSize:25,
+  };
+  await saveRoom(room);
+  currentRoom=room; isHost=true;
+  myHand=JSON.parse(room.hostHand);
+  showWaiting(code);
+}
+
+async function joinRoom(code){
+  myName=document.getElementById('playerName').value.trim()||'Duelista';
+  await setOnline();
+  const room=await loadRoom(code);
+  if(!room||room.status!=='waiting'){alert('Sala indisponível!');return;}
+  const guestHand=drawHand();
+  room.guestId=myId; room.guestName=myName;
+  room.guestHand=JSON.stringify(guestHand);
+  room.status='playing';
+  await saveRoom(room);
+  currentRoom=room; isHost=false;
+  myHand=guestHand;
+  startGame(room);
+}
+
+async function joinByCode(){
+  const code=document.getElementById('roomCodeInput').value.trim().toUpperCase();
+  if(!code){alert('Digite um código!');return;}
+  await joinRoom(code);
+}
+
+async function leaveRoom(){
+  if(currentRoom){
+    const room=await loadRoom(currentRoom.code);
+    if(room){room.status='closed';await saveRoom(room);}
+    currentRoom=null;
+  }
+  stopPolling();
+  showLobby();
+}
+
+// ---- Waiting ----
+function showWaiting(code){
+  showScreen('waiting');
+  document.getElementById('roomCodeDisplay').textContent=code;
+  document.getElementById('slot1name').textContent=myName;
+  startWaitingPoll(code);
+}
+function startWaitingPoll(code){
+  stopPolling();
+  pollInterval=setInterval(async()=>{
+    const room=await loadRoom(code);
+    if(!room){stopPolling();showLobby();return;}
+    if(room.status==='playing'){
+      stopPolling();currentRoom=room;
+      startGame(room);
+    }
+  },2000);
+}
+
+// ---- Game Start ----
+function startGame(room){
+  showScreen('game');
+  document.getElementById('gameRoomTag').textContent='SALA '+room.code;
+  myHp=MAX_HP; oppHp=MAX_HP;
+  myField=null; oppField=null;
+  selectedCards=[];
+  cardPlayedThisTurn=false;
+  hasAttackedThisTurn=false;
+  gameActive=true;
+  isMyTurn=(isHost && room.turn==='host')||(!isHost && room.turn==='guest');
+
+  const oppN=isHost?room.guestName:room.hostName;
+  document.getElementById('myName').textContent=(myName||'VOCÊ').toUpperCase();
+  document.getElementById('oppName').textContent=(oppN||'OPONENTE').toUpperCase();
+  updateHpUI();
+  renderHand();
+  updateButtons();
+  updateTurnUI();
+  setLog('⚡ Duelo iniciado! '+( isMyTurn?'Seu turno!':'Turno do oponente!'));
+  startGamePoll();
+}
+
+function startGamePoll(){
+  stopPolling();
+  pollInterval=setInterval(syncGame,2000);
+}
+
+async function syncGame(){
+  if(!currentRoom||!gameActive)return;
+  try{
+    const room=await loadRoom(currentRoom.code);
+    if(!room||room.status==='closed'){
+      stopPolling();showResult(false,'Oponente saiu da batalha.');return;
+    }
+    const myRole=isHost?'host':'guest';
+    const oppRole=isHost?'guest':'host';
+    const newTurn=room.turn===myRole;
+
+    // Sync HP
+    myHp=isHost?room.hostHp:room.guestHp;
+    oppHp=isHost?room.guestHp:room.hostHp;
+    // Sync fields
+    const myFieldData=isHost?room.hostField:room.guestField;
+    const oppFieldData=isHost?room.guestField:room.hostField;
+    myField=myFieldData?JSON.parse(myFieldData):null;
+    oppField=oppFieldData?JSON.parse(oppFieldData):null;
+    // Sync hand if needed (first join guest)
+    if(!isHost&&room.guestHand&&myHand.length===0){myHand=JSON.parse(room.guestHand);}
+    // Sync deck sizes
+    const myDeck=isHost?room.hostDeckSize:room.guestDeckSize;
+    document.getElementById('deckCount').textContent='Deck: '+myDeck;
+    // Log
+    if(room.log) setLog(room.log);
+    updateHpUI();
+    renderField(myField,'myField');
+    renderField(oppField,'oppField',true);
+
+    // Check if turn changed to mine
+    if(newTurn&&!isMyTurn){
+      isMyTurn=true;
+      cardPlayedThisTurn=false;
+      hasAttackedThisTurn=false;
+      // Draw a card
+      drawCard();
+      setLog('🃏 Novo turno — você comprou uma carta!');
+    } else if(!newTurn){
+      isMyTurn=false;
+    }
+    isMyTurn=newTurn;
+    updateTurnUI();updateButtons();
+
+    // Check win/lose
+    if(myHp<=0){stopPolling();showResult(false,'Seus pontos de vida chegaram a zero!');return;}
+    if(oppHp<=0){stopPolling();showResult(true,'Você destruiu o oponente!');return;}
+
+    currentRoom=room;
+  }catch(e){}
+}
+
+function drawCard(){
+  const pool=CARDS.filter(c=>c.level<=3);
+  myHand.push({...pool[Math.floor(Math.random()*pool.length)]});
+  if(myHand.length>7)myHand.shift();
+  renderHand();
+}
+
+// ---- UI Helpers ----
+function showScreen(id){
+  document.querySelectorAll('.screen,#game').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showLobby(){
+  stopPolling();gameActive=false;
+  showScreen('lobby');
+  loadRoomList();
+}
+
+function updateHpUI(){
+  const myPct=Math.max(0,myHp/MAX_HP*100);
+  const oppPct=Math.max(0,oppHp/MAX_HP*100);
+  const color=pct=>pct>50?'var(--hp-green)':pct>25?'var(--hp-yellow)':'var(--hp-red)';
+  document.getElementById('myHpBar').style.width=myPct+'%';
+  document.getElementById('myHpBar').style.background=color(myPct);
+  document.getElementById('oppHpBar').style.width=oppPct+'%';
+  document.getElementById('oppHpBar').style.background=color(oppPct);
+  document.getElementById('myHpVal').textContent=Math.max(0,myHp);
+  document.getElementById('oppHpVal').textContent=Math.max(0,oppHp);
+}
+
+function updateTurnUI(){
+  const ti=document.getElementById('turnIndicator');
+  if(isMyTurn){
+    ti.textContent='⚔ SEU TURNO';ti.className='turn-indicator turn-mine';
+  }else{
+    ti.textContent='⏳ TURNO DO OPONENTE';ti.className='turn-indicator turn-opp';
+  }
+  document.getElementById('phaseLabel').textContent=isMyTurn?'— SELECIONE SUAS CARTAS —':'— AGUARDANDO OPONENTE —';
+}
+
+function updateButtons(){
+  const canAct=isMyTurn&&gameActive;
+  const hasSel=selectedCards.length>0;
+  const canPlay=canAct&&hasSel&&!cardPlayedThisTurn&&selectedCards.length===1;
+  const canFuse=canAct&&selectedCards.length===2&&!cardPlayedThisTurn;
+  const canAtk=canAct&&myField&&!hasAttackedThisTurn&&cardPlayedThisTurn;
+  document.getElementById('btnPlay').disabled=!canPlay;
+  document.getElementById('btnFuse').disabled=!canFuse;
+  document.getElementById('btnAttack').disabled=!canAtk;
+  document.getElementById('btnEnd').disabled=!canAct;
+
+  // Fusion hint
+  const fh=document.getElementById('fusionHint');
+  if(canFuse){
+    const k=selectedCards[0].id+'+'+selectedCards[1].id;
+    const result=FUSIONS[k];
+    if(result){const rc=getCard(result);fh.style.display='block';fh.textContent='⚗ Fusão possível: '+rc.word+' (ATK '+rc.atk+')';}
+    else{fh.style.display='block';fh.textContent='⚗ Fusão desconhecida — resultado imprevisível!';}
+  }else{fh.style.display='none';}
+}
+
+// ---- Card Rendering ----
+function makeCardEl(card,idx,isEnemy=false,onClick=null){
+  const el=document.createElement('div');
+  el.className='card'+(isEnemy?' enemy-card':'');
+  el.setAttribute('data-level',card.level);
+  el.setAttribute('data-idx',idx);
+  if(onClick)el.onclick=onClick;
+  el.innerHTML=`
+    <div class="card-level">Lvl ${card.level} · ${card.type}</div>
+    <div class="card-word">${card.word}</div>
+    <div class="card-type">${card.desc||''}</div>
+    <div style="display:flex;justify-content:space-between;width:100%;padding:0 2px;">
+      <div class="card-atk">ATK ${card.atk}</div>
+      <div class="card-def">DEF ${card.def}</div>
+    </div>
+  `;
+  return el;
+}
+
+function renderHand(){
+  const hz=document.getElementById('handZone');
+  hz.innerHTML='';
+  myHand.forEach((card,i)=>{
+    const isSelected=selectedCards.some(s=>s._idx===i);
+    const el=makeCardEl(card,i,false,()=>toggleSelect(i));
+    if(isSelected)el.classList.add('selected');
+    if(selectedCards.length===2&&selectedCards.some(s=>s._idx===i))el.classList.add('fusion-ready');
+    hz.appendChild(el);
+  });
+}
+
+function renderField(card,slotId,isEnemy=false){
+  const slot=document.getElementById(slotId);
+  slot.innerHTML='';
+  if(card){
+    slot.classList.add('has-card');
+    const el=makeCardEl(card,0,isEnemy);
+    el.classList.add('on-field');
+    slot.appendChild(el);
+  }else{
+    slot.classList.remove('has-card');
+    slot.innerHTML='<span style="color:var(--border);font-size:0.7rem;letter-spacing:1px;">CAMPO</span>';
+  }
+}
+
+function toggleSelect(idx){
+  if(!isMyTurn||!gameActive)return;
+  const existing=selectedCards.findIndex(s=>s._idx===idx);
+  if(existing>=0){selectedCards.splice(existing,1);}
+  else{
+    if(selectedCards.length>=2)selectedCards.shift();
+    selectedCards.push({...myHand[idx],_idx:idx});
+  }
+  renderHand();updateButtons();
+}
+
+// ---- Actions ----
+function playCard(){
+  if(!isMyTurn||selectedCards.length!==1||cardPlayedThisTurn||!gameActive)return;
+  const card=selectedCards[0];
+  myField=card;
+  myHand.splice(card._idx,1);
+  selectedCards=[];
+  cardPlayedThisTurn=true;
+  renderHand();
+  renderField(myField,'myField');
+  updateButtons();
+  setLog('▶ Você jogou '+card.word+' no campo (ATK '+card.atk+')');
+  showEffect('INVOCAR!','effect-fuse');
+  saveGameState('Jogou '+card.word+' no campo!');
+}
+
+function fuseCards(){
+  if(!isMyTurn||selectedCards.length!==2||cardPlayedThisTurn||!gameActive)return;
+  const [c1,c2]=selectedCards;
+  const key=c1.id+'+'+c2.id;
+  const resultId=FUSIONS[key];
+  let resultCard;
+  if(resultId){
+    resultCard={...getCard(resultId)};
+    setLog('⚗ FUSÃO! '+c1.word+' + '+c2.word+' = '+resultCard.word+' (ATK '+resultCard.atk+')!');
+    showEffect('FUSÃO!','effect-fuse');
+  } else {
+    // Random fusion: create a combined card with bonus
+    const combined={
+      id:'fused_'+Date.now(),
+      word:c1.word.substr(0,4)+c2.word.substr(0,4),
+      type:c1.type+'+'+c2.type,
+      level:Math.min(5,Math.max(c1.level,c2.level)+1),
+      atk:Math.round((c1.atk+c2.atk)*0.85),
+      def:Math.round((c1.def+c2.def)*0.7),
+      desc:'Fusão experimental'
+    };
+    if(Math.random()<0.25){
+      // Fusion fails — only c2 goes to field
+      resultCard={...c2};
+      setLog('⚗ Fusão falhou! '+c2.word+' permanece no campo (ATK '+c2.atk+')');
+      showEffect('FALHOU!','effect-defend');
+    } else {
+      resultCard=combined;
+      setLog('⚗ Fusão experimental! '+resultCard.word+' (ATK '+resultCard.atk+')');
+      showEffect('FUSÃO!','effect-fuse');
+    }
+  }
+  // Remove both from hand
+  const idxs=selectedCards.map(s=>s._idx).sort((a,b)=>b-a);
+  idxs.forEach(i=>myHand.splice(i,1));
+  selectedCards=[];
+  myField=resultCard;
+  cardPlayedThisTurn=true;
+  renderHand();
+  renderField(myField,'myField');
+  updateButtons();
+  saveGameState('Fusão: '+resultCard.word+'!');
+}
+
+async function attack(){
+  if(!isMyTurn||!myField||hasAttackedThisTurn||!gameActive)return;
+  hasAttackedThisTurn=true;
+  let logMsg='';
+  document.getElementById('myField').classList.add('attack-anim');
+  setTimeout(()=>document.getElementById('myField').classList.remove('attack-anim'),600);
+
+  if(oppField){
+    // Battle
+    if(myField.atk>oppField.atk){
+      const dmg=myField.atk-oppField.atk;
+      oppHp=Math.max(0,oppHp-dmg);
+      oppField=null;
+      logMsg='⚔ '+myField.word+' destruiu '+oppField?.word+'! Oponente sofreu '+dmg+' de dano!';
+      showEffect('DESTRUÍDO!','effect-attack');
+      document.getElementById('oppField').classList.add('attack-anim');
+      setTimeout(()=>document.getElementById('oppField').classList.remove('attack-anim'),600);
+    } else if(myField.atk<oppField.atk){
+      const dmg=oppField.atk-myField.atk;
+      myHp=Math.max(0,myHp-dmg);
+      myField=null;
+      logMsg='⚔ '+oppField.word+' destruiu '+myField?.word+'! Você sofreu '+dmg+' de dano!';
+      showEffect('DERROTA!','effect-attack');
+    } else {
+      oppField=null;myField=null;
+      logMsg='⚔ Empate! Ambas as cartas foram destruídas!';
+      showEffect('EMPATE!','effect-defend');
+    }
+  } else {
+    // Direct attack
+    const dmg=myField.atk;
+    oppHp=Math.max(0,oppHp-dmg);
+    logMsg='⚔ ATAQUE DIRETO! '+myField.word+' causou '+dmg+' de dano!';
+    showEffect('ATAQUE!','effect-attack');
+  }
+
+  updateHpUI();
+  renderField(myField,'myField');
+  renderField(oppField,'oppField',true);
+  setLog(logMsg);
+  updateButtons();
+
+  if(oppHp<=0){showResult(true,'Você venceu por ataque direto!');stopPolling();}
+  else await saveGameState(logMsg);
+}
+
+async function endTurn(){
+  if(!isMyTurn||!gameActive)return;
+  isMyTurn=false;
+  cardPlayedThisTurn=false;
+  hasAttackedThisTurn=false;
+  selectedCards=[];
+  updateTurnUI();updateButtons();
+  setLog('↩ Você encerrou o turno. Aguardando oponente...');
+  await saveGameState('Turno encerrado.');
+}
+
+async function saveGameState(logMsg){
+  try{
+    const room=await loadRoom(currentRoom.code)||{...currentRoom};
+    const myRole=isHost?'host':'guest';
+    const oppRole=isHost?'guest':'host';
+    if(isHost){
+      room.hostHp=myHp;room.guestHp=oppHp;
+      room.hostField=myField?JSON.stringify(myField):null;
+      room.guestField=oppField?JSON.stringify(oppField):null;
+    } else {
+      room.guestHp=myHp;room.hostHp=oppHp;
+      room.guestField=myField?JSON.stringify(myField):null;
+      room.hostField=oppField?JSON.stringify(oppField):null;
+    }
+    room.turn=isMyTurn?myRole:oppRole;
+    room.log=logMsg||room.log;
+    room.status=gameActive?'playing':'closed';
+    await saveRoom(room);
+    currentRoom=room;
+  }catch(e){console.error(e);}
+}
+
+// ---- Effects ----
+function showEffect(text,cls){
+  const ov=document.getElementById('effectOverlay');
+  const et=document.getElementById('effectText');
+  et.textContent=text;
+  et.className='effect-text '+cls;
+  et.classList.add('pop-anim');
+  setTimeout(()=>{et.className='effect-text';},1300);
+}
+
+function setLog(msg){
+  const el=document.getElementById('battleLog');
+  el.innerHTML='<div class="log-entry">'+msg+'</div>';
+}
+
+// ---- Result ----
+function showResult(win,reason){
+  gameActive=false;
+  const overlay=document.getElementById('resultOverlay');
+  overlay.style.display='flex';
+  const title=document.getElementById('resultTitle');
+  title.textContent=win?'VITÓRIA!':'DERROTA';
+  title.className='result-title '+(win?'result-win':'result-lose');
+  document.getElementById('resultSub').textContent=reason;
+  if(currentRoom)saveGameState('Fim de jogo!');
+}
+function backToLobby(){
+  document.getElementById('resultOverlay').style.display='none';
+  if(currentRoom){deleteRoom(currentRoom.code);currentRoom=null;}
+  cleanPresence();showLobby();
+}
+
+// ---- Room List ----
+async function loadRoomList(){
+  const list=document.getElementById('roomList');
+  const rooms=await listRooms();
+  const now=Date.now();
+  const open=rooms.filter(r=>r.status==='waiting'&&now-r.ts<120000);
+  if(open.length===0){
+    list.innerHTML='<div style="text-align:center;color:var(--dim);font-size:0.85rem;padding:16px;">Nenhuma sala aberta. Crie uma!</div>';
+    return;
+  }
+  list.innerHTML='';
+  open.forEach(r=>{
+    const div=document.createElement('div');
+    div.className='room-item';
+    div.innerHTML=`<span class="room-name">⚔ ${r.hostName}'s Sala <span style="color:var(--dim);font-size:0.8rem;">#${r.code}</span></span><span class="room-status status-waiting">Aberta</span>`;
+    div.onclick=()=>joinRoom(r.code);
+    list.appendChild(div);
+  });
+}
+
+function stopPolling(){
+  if(pollInterval){clearInterval(pollInterval);pollInterval=null;}
+}
+
+// ---- Background canvas ----
+(function(){
+  const canvas=document.getElementById('bg-canvas');
+  const ctx=canvas.getContext('2d');
+  let w,h,particles=[];
+  function resize(){w=canvas.width=window.innerWidth;h=canvas.height=window.innerHeight;initParticles();}
+  function initParticles(){
+    particles=[];
+    for(let i=0;i<60;i++){
+      particles.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+0.3,
+        vx:(Math.random()-0.5)*0.3,vy:(Math.random()-0.5)*0.3,
+        a:Math.random(),color:Math.random()<0.5?'rgba(0,229,255,':'rgba(240,165,0,'});
+    }
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    // Dark gradient
+    const g=ctx.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h));
+    g.addColorStop(0,'rgba(10,15,40,1)');g.addColorStop(1,'rgba(2,4,12,1)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+    // Grid lines
+    ctx.strokeStyle='rgba(26,42,74,0.3)';ctx.lineWidth=1;
+    for(let x=0;x<w;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+    for(let y=0;y<h;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    // Particles
+    particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=w;if(p.x>w)p.x=0;
+      if(p.y<0)p.y=h;if(p.y>h)p.y=0;
+      p.a+=0.005;const alpha=0.4+0.4*Math.abs(Math.sin(p.a));
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=p.color+alpha+')';ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);resize();draw();
+})();
+
+// ---- Init ----
+window.onload=async function(){
+  await updateOnlineCount();
+  await loadRoomList();
+  onlineInterval=setInterval(async()=>{
+    await setOnline();
+    await updateOnlineCount();
+    if(document.getElementById('lobby').classList.contains('active'))await loadRoomList();
+  },10000);
+};
+window.onbeforeunload=()=>{
+  cleanPresence();
+  if(currentRoom)deleteRoom(currentRoom.code);
+};
+</script>
+</body>
+</html>
